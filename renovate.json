@@ -18,6 +18,12 @@
       "description": "Keep Playwright npm package and container image aligned",
       "matchPackageNames": ["@playwright/test", "mcr.microsoft.com/playwright"],
       "groupName": "playwright"
+    },
+    {
+      "description": "Hold TypeScript below v7 until typescript-eslint supports TS 7 (https://github.com/typescript-eslint/typescript-eslint/issues/10940)",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7.0.0"
     }
   ],
   "lockFileMaintenance": {
