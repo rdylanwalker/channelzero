@@ -3,6 +3,7 @@ mod db;
 mod models;
 mod routes;
 mod sync;
+mod time;
 
 use std::net::SocketAddr;
 use std::sync::atomic::AtomicBool;

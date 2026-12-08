@@ -1,5 +1,5 @@
 use anyhow::Result;
-use chrono::{Duration, NaiveDate};
+use jiff::civil::Date;
 use reqwest::Client;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -102,7 +102,7 @@ fn matches_provider_domain(url: &str, slug: &str) -> bool {
 pub async fn fetch_tvmaze_releases(
     client: &Client,
     config: &AppConfig,
-    today: NaiveDate,
+    today: Date,
     lookback_days: u32,
 ) -> Result<Vec<RawProgram>> {
     let mut dedup: HashMap<i64, RawProgram> = HashMap::new();
@@ -114,8 +114,7 @@ pub async fn fetch_tvmaze_releases(
         if offset > 0 && lookback > 14 {
             tokio::time::sleep(std::time::Duration::from_millis(80)).await;
         }
-        let date = today - Duration::days(offset);
-        let date_str = date.format("%Y-%m-%d").to_string();
+        let date_str = crate::time::days_before(today, offset).to_string();
         let url = format!("https://api.tvmaze.com/schedule/web?date={date_str}");
 
         let mut resp = match client.get(&url).send().await {

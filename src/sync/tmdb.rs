@@ -1,5 +1,5 @@
 use anyhow::Result;
-use chrono::{Duration, NaiveDate};
+use jiff::civil::Date;
 use reqwest::Client;
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
@@ -130,13 +130,11 @@ pub async fn fetch_tmdb_releases(
     client: &Client,
     config: &AppConfig,
     api_key: &str,
-    today: NaiveDate,
+    today: Date,
     lookback_days: u32,
 ) -> Result<Vec<RawProgram>> {
-    let min_date = (today - Duration::days(lookback_days as i64))
-        .format("%Y-%m-%d")
-        .to_string();
-    let max_date = today.format("%Y-%m-%d").to_string();
+    let min_date = crate::time::days_before(today, lookback_days as i64).to_string();
+    let max_date = today.to_string();
 
     let tmdb_provider_ids: Vec<String> = config
         .providers
