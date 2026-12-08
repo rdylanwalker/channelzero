@@ -3,8 +3,6 @@ use axum::{
     http::StatusCode,
     Json,
 };
-use chrono::{Duration, Utc};
-use chrono_tz::Tz;
 use serde::Deserialize;
 use std::collections::HashSet;
 
@@ -41,11 +39,8 @@ pub async fn list_programs(
         .and_then(|p| p.new_release_days)
         .unwrap_or(state.config.new_release_days);
 
-    let tz: Tz = state.config.timezone.parse().unwrap_or(chrono_tz::UTC);
-    let today = Utc::now().with_timezone(&tz).date_naive();
-    let min_date = (today - Duration::days(profile_days as i64))
-        .format("%Y-%m-%d")
-        .to_string();
+    let today = crate::time::today_in_tz(&state.config.timezone);
+    let min_date = crate::time::days_before(today, profile_days as i64).to_string();
 
     let mut programs = state
         .db
@@ -86,11 +81,8 @@ pub async fn search_programs(
     let profile_days = profile
         .and_then(|p| p.new_release_days)
         .unwrap_or(state.config.new_release_days);
-    let tz: Tz = state.config.timezone.parse().unwrap_or(chrono_tz::UTC);
-    let today = Utc::now().with_timezone(&tz).date_naive();
-    let min_date = (today - Duration::days(profile_days as i64))
-        .format("%Y-%m-%d")
-        .to_string();
+    let today = crate::time::today_in_tz(&state.config.timezone);
+    let min_date = crate::time::days_before(today, profile_days as i64).to_string();
 
     let mut programs = state
         .db
@@ -293,11 +285,8 @@ pub async fn list_genres(
         .and_then(|p| p.new_release_days)
         .unwrap_or(state.config.new_release_days);
 
-    let tz: Tz = state.config.timezone.parse().unwrap_or(chrono_tz::UTC);
-    let today = Utc::now().with_timezone(&tz).date_naive();
-    let min_date = (today - Duration::days(profile_days as i64))
-        .format("%Y-%m-%d")
-        .to_string();
+    let today = crate::time::today_in_tz(&state.config.timezone);
+    let min_date = crate::time::days_before(today, profile_days as i64).to_string();
 
     let genres = state
         .db

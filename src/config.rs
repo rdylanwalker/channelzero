@@ -395,7 +395,7 @@ impl AppConfig {
                 raw.region
             );
         }
-        if raw.timezone.parse::<chrono_tz::Tz>().is_err() {
+        if !crate::time::is_valid_timezone(&raw.timezone) {
             bail!(
                 "Invalid timezone '{}': must be a valid IANA timezone (e.g. UTC, America/New_York)",
                 raw.timezone

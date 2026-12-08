@@ -1,5 +1,4 @@
 use anyhow::Result;
-use chrono::Utc;
 use sqlx::{sqlite::SqliteConnectOptions, sqlite::SqlitePoolOptions, Row, SqlitePool};
 use std::path::Path;
 use std::str::FromStr;
@@ -129,7 +128,7 @@ impl Database {
             .await?;
 
         if count.0 == 0 {
-            let now = Utc::now().to_rfc3339();
+            let now = crate::time::now_rfc3339();
             sqlx::query("INSERT INTO profiles (id, name, created_at) VALUES (?, ?, ?)")
                 .bind("default")
                 .bind("Default")
@@ -212,7 +211,7 @@ impl Database {
 
     pub async fn create_profile(&self, name: &str) -> Result<Profile> {
         let id = uuid::Uuid::new_v4().to_string();
-        let now = Utc::now().to_rfc3339();
+        let now = crate::time::now_rfc3339();
         sqlx::query("INSERT INTO profiles (id, name, created_at) VALUES (?, ?, ?)")
             .bind(&id)
             .bind(name.trim())
@@ -248,7 +247,7 @@ impl Database {
         watchlist: Option<bool>,
         not_interested: Option<bool>,
     ) -> Result<()> {
-        let now = Utc::now().to_rfc3339();
+        let now = crate::time::now_rfc3339();
 
         // Fetch existing if any
         let existing = sqlx::query(
@@ -300,7 +299,7 @@ impl Database {
     }
 
     pub async fn hide_genre(&self, profile_id: &str, genre: &str) -> Result<()> {
-        let now = Utc::now().to_rfc3339();
+        let now = crate::time::now_rfc3339();
         sqlx::query(
             "INSERT OR IGNORE INTO profile_hidden_genres (profile_id, genre, created_at) VALUES (?, ?, ?)",
         )

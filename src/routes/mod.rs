@@ -141,16 +141,10 @@ mod tests {
     }
 
     async fn seed_programs(db: &Database) {
-        let today = chrono::Utc::now().date_naive();
-        let d1 = (today - chrono::Duration::days(1))
-            .format("%Y-%m-%d")
-            .to_string();
-        let d2 = (today - chrono::Duration::days(2))
-            .format("%Y-%m-%d")
-            .to_string();
-        let d3 = (today - chrono::Duration::days(3))
-            .format("%Y-%m-%d")
-            .to_string();
+        let today = crate::time::today_utc();
+        let d1 = crate::time::days_before(today, 1).to_string();
+        let d2 = crate::time::days_before(today, 2).to_string();
+        let d3 = crate::time::days_before(today, 3).to_string();
 
         sqlx::query(
             r#"

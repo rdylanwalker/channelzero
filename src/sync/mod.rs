@@ -3,8 +3,6 @@ pub mod tmdb;
 pub mod tvmaze;
 pub mod watchmode;
 
-use chrono::{NaiveDate, Utc};
-use chrono_tz::Tz;
 use reqwest::Client;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -76,11 +74,6 @@ fn make_dedup_key(title: &str, year: Option<i32>, media_type: &MediaType) -> Str
     format!("{norm}|{y}|{}", media_type.as_str())
 }
 
-fn today_in_tz(tz_name: &str) -> NaiveDate {
-    let tz: Tz = tz_name.parse().unwrap_or(chrono_tz::UTC);
-    Utc::now().with_timezone(&tz).date_naive()
-}
-
 pub async fn run_sync(
     db: &Database,
     config: &AppConfig,
@@ -145,7 +138,7 @@ pub async fn search_catalog_and_persist(
 
     let merged = merge_programs(all_raw, config);
     let count = merged.len();
-    let now_str = Utc::now().to_rfc3339();
+    let now_str = crate::time::now_rfc3339();
     let mut tx = db.pool.begin().await?;
     for prog in merged {
         upsert_merged_program_exec(&mut *tx, prog, &now_str).await?;
@@ -161,8 +154,8 @@ async fn run_sync_inner(db: &Database, config: &AppConfig) -> anyhow::Result<()>
         .user_agent("ChannelZero/0.1 (local-streaming-dashboard)")
         .build()?;
 
-    let today = today_in_tz(&config.timezone);
-    let now_str = Utc::now().to_rfc3339();
+    let today = crate::time::today_in_tz(&config.timezone);
+    let now_str = crate::time::now_rfc3339();
     let max_profile_days = db.max_profile_new_release_days().await?.unwrap_or(0);
     let effective_days = config.new_release_days.max(max_profile_days).clamp(1, 365);
     let mut all_raw: Vec<RawProgram> = Vec::new();
@@ -648,7 +641,6 @@ where
 mod tests {
     use super::*;
     use crate::config::RawConfig;
-    use chrono::Datelike;
 
     fn test_config() -> AppConfig {
         let raw = RawConfig::default();
@@ -710,8 +702,8 @@ mod tests {
 
     #[test]
     fn today_in_tz_handles_valid_and_invalid() {
-        let d1 = today_in_tz("America/New_York");
-        let d2 = today_in_tz("Invalid/Timezone");
+        let d1 = crate::time::today_in_tz("America/New_York");
+        let d2 = crate::time::today_in_tz("Invalid/Timezone");
         assert!(d1.year() >= 2024);
         assert!(d2.year() >= 2024);
     }
