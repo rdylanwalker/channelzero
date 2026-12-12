@@ -18,7 +18,8 @@ A locally hosted streaming dashboard that highlights new releases across major s
   - Clicking the **poster play overlay** or a **provider badge** launches the title directly on the streaming service (opening safely in a new tab) and automatically records the title as **Seen**.
   - 3-step fallback: direct deep link (Watchmode / official site) &rarr; provider search page &rarr; metadata show page.
 - **Digital Movie Releases**: With TMDB enabled, movies are dated by when they reached your streaming services rather than theaters. Movies that are only available to rent or buy are marked **Rent / Buy**, and link to Amazon Video (when `prime_video` is enabled) or the Apple TV Store (when `apple_tv_plus` is enabled).
-- **Ratings Display**: Shows composite ratings on cards and complete per-source breakdown (IMDb, Rotten Tomatoes, Metacritic, TVmaze, TMDB) in the detail modal.
+- **Ratings Display**: Shows the IMDb rating on cards (or the average of other sources when IMDb has none) and a complete per-source breakdown (IMDb, Rotten Tomatoes, Metacritic, TVmaze, TMDB) in the detail modal.
+- **Saved OMDb Scores**: OMDb scores are saved and refreshed daily for new titles and weekly for the rest, using at most 900 lookups per 24 hours to stay within OMDb's free limit of 1,000 per day.
 - **Responsive Dashboard Controls**: Search titles/synopses, filter by provider, media type (Movies vs. TV), release kind (New Titles vs. New Episodes), offer type (Subscription vs. Rent/Buy), genre, rating, and watch status.
 - **Lightweight Profiles & Curation**:
   - Switch or create profiles with zero login friction.
