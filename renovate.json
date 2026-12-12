@@ -7,6 +7,15 @@
   "platformAutomerge": true,
   "prConcurrentLimit": 5,
   "labels": ["dependencies"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Container images pinned in justfile variables",
+      "managerFilePatterns": ["/^justfile$/"],
+      "matchStrings": ["\\w+_image := \"(?<depName>[^\":]+):(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "docker"
+    }
+  ],
   "packageRules": [
     {
       "description": "Group non-major updates by manager to reduce PR noise",
@@ -15,9 +24,18 @@
       "groupSlug": "{{manager}}-non-major"
     },
     {
-      "description": "Keep Playwright npm package and container image aligned",
+      "description": "Keep Playwright npm package and container image aligned: update both together or not at all",
       "matchPackageNames": ["@playwright/test", "mcr.microsoft.com/playwright"],
-      "groupName": "playwright"
+      "groupName": "playwright",
+      "groupSlug": "playwright",
+      "minimumGroupSize": 2
+    },
+    {
+      "description": "Keep Node aligned across Dockerfile, justfile and CI",
+      "matchManagers": ["dockerfile", "github-actions", "custom.regex"],
+      "matchDepNames": ["node"],
+      "groupName": "node",
+      "groupSlug": "node"
     },
     {
       "description": "Hold TypeScript below v7 until typescript-eslint supports TS 7 (https://github.com/typescript-eslint/typescript-eslint/issues/10940)",
