@@ -46,12 +46,33 @@ impl ReleaseKind {
     }
 }
 
+/// How a provider offers a title.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum OfferType {
+    #[default]
+    Subscription,
+    RentBuy,
+}
+
+impl OfferType {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            OfferType::Subscription => "subscription",
+            OfferType::RentBuy => "rent_buy",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProviderLink {
     pub id: String,
     pub name: String,
     pub url: String,
     pub is_direct: bool,
+    /// Defaults to subscription for rows stored before offers were tracked.
+    #[serde(default)]
+    pub offer: OfferType,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -172,6 +193,19 @@ mod tests {
         assert_eq!(json, "\"movie\"");
         let parsed: MediaType = serde_json::from_str("\"series\"").unwrap();
         assert_eq!(parsed, MediaType::Series);
+    }
+
+    #[test]
+    fn provider_link_offer_defaults_to_subscription_for_older_rows() {
+        let old: ProviderLink =
+            serde_json::from_str(r#"{"id":"max","name":"Max","url":"u","is_direct":false}"#)
+                .unwrap();
+        assert_eq!(old.offer, OfferType::Subscription);
+        assert_eq!(OfferType::Subscription.as_str(), "subscription");
+        assert_eq!(
+            serde_json::to_string(&OfferType::RentBuy).unwrap(),
+            format!("\"{}\"", OfferType::RentBuy.as_str())
+        );
     }
 
     #[test]

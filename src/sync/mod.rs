@@ -9,11 +9,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
-use tracing::{error, info};
+use tracing::{error, info, warn};
 
 use crate::config::AppConfig;
 use crate::db::Database;
-use crate::models::{MediaType, ProviderLink, ReleaseKind, SourceRating, SourceStatus};
+use crate::models::{MediaType, OfferType, ProviderLink, ReleaseKind, SourceRating, SourceStatus};
 
 #[derive(Debug, Clone)]
 pub struct RawProgram {
@@ -121,7 +121,10 @@ pub async fn search_catalog_and_persist(
         if config.sources.tmdb.enabled && !tmdb_key.is_empty() {
             tmdb::search_tmdb_catalog(&client, config, tmdb_key, trimmed)
                 .await
-                .unwrap_or_default()
+                .unwrap_or_else(|e| {
+                    warn!("TMDB search error: {e}");
+                    Vec::new()
+                })
         } else {
             Vec::new()
         }
@@ -225,9 +228,20 @@ async fn run_sync_inner(db: &Database, config: &AppConfig) -> anyhow::Result<()>
     }
 
     match tmdb_res {
-        Some(Ok(items)) => {
+        Some(tmdb::TmdbFetch { items, error }) => {
             let count = items.len() as i64;
             info!("TMDB fetched {count} items");
+            let last_status = match &error {
+                None => "ok",
+                Some(e) => {
+                    error!("TMDB sync error: {e}");
+                    if items.is_empty() {
+                        "error"
+                    } else {
+                        "partial"
+                    }
+                }
+            };
             all_raw.extend(items);
             db.upsert_source_status(&SourceStatus {
                 name: "TMDB".into(),
@@ -235,23 +249,9 @@ async fn run_sync_inner(db: &Database, config: &AppConfig) -> anyhow::Result<()>
                 enabled: true,
                 configured: true,
                 last_sync_at: Some(now_str.clone()),
-                last_status: "ok".into(),
-                last_error: None,
+                last_status: last_status.into(),
+                last_error: error,
                 items_fetched: count,
-            })
-            .await?;
-        }
-        Some(Err(e)) => {
-            error!("TMDB sync error: {e}");
-            db.upsert_source_status(&SourceStatus {
-                name: "TMDB".into(),
-                tier: "Free API Key".into(),
-                enabled: true,
-                configured: true,
-                last_sync_at: Some(now_str.clone()),
-                last_status: "error".into(),
-                last_error: Some(e.to_string()),
-                items_fetched: 0,
             })
             .await?;
         }
@@ -492,7 +492,9 @@ fn merge_programs(raw_items: Vec<RawProgram>, config: &AppConfig) -> Vec<MergedP
                 }
                 for p in &raw.providers {
                     if let Some(ep) = existing.providers.iter_mut().find(|ep| ep.id == p.id) {
-                        if p.is_direct && !ep.is_direct {
+                        if p.offer == OfferType::Subscription && ep.offer == OfferType::RentBuy {
+                            *ep = p.clone();
+                        } else if p.is_direct && !ep.is_direct {
                             ep.url = p.url.clone();
                             ep.is_direct = true;
                         }
@@ -533,6 +535,15 @@ fn merge_programs(raw_items: Vec<RawProgram>, config: &AppConfig) -> Vec<MergedP
 
     let mut list: Vec<MergedProgram> = by_key.into_values().collect();
     for item in &mut list {
+        // Rentals only matter when no configured subscription includes the title.
+        if item
+            .providers
+            .iter()
+            .any(|p| p.offer == OfferType::Subscription)
+        {
+            item.providers
+                .retain(|p| p.offer == OfferType::Subscription);
+        }
         item.providers
             .sort_by_key(|p| config.provider_priority(&p.id));
     }
@@ -721,6 +732,7 @@ mod tests {
             name: "Hulu".into(),
             url: "https://hulu.com/search".into(),
             is_direct: false,
+            offer: OfferType::Subscription,
         });
         p1.ratings.push(SourceRating {
             source: "TVmaze".into(),
@@ -742,12 +754,14 @@ mod tests {
             name: "Hulu".into(),
             url: "https://hulu.com/watch/1".into(),
             is_direct: true,
+            offer: OfferType::Subscription,
         });
         p2.providers.push(ProviderLink {
             id: "netflix".into(),
             name: "Netflix".into(),
             url: "https://netflix.com/1".into(),
             is_direct: false,
+            offer: OfferType::Subscription,
         });
         p2.ratings.push(SourceRating {
             source: "TMDB".into(),
@@ -775,6 +789,31 @@ mod tests {
         // Direct URL from p2 overwrote non-direct URL from p1
         assert!(merged[0].providers[1].is_direct);
         assert_eq!(merged[0].providers[1].url, "https://hulu.com/watch/1");
+    }
+
+    #[test]
+    fn merge_programs_prefers_subscription_over_rentals() {
+        let link = |id: &str, offer| ProviderLink {
+            id: id.into(),
+            name: id.into(),
+            url: format!("https://example.com/{id}"),
+            is_direct: false,
+            offer,
+        };
+        let mut rental = make_raw("Wildwood", "TMDB");
+        rental.providers = vec![
+            link("prime_video", OfferType::RentBuy),
+            link("apple_tv_plus", OfferType::RentBuy),
+        ];
+        let only_rental = merge_programs(vec![rental.clone()], &test_config());
+        assert_eq!(only_rental[0].providers.len(), 2);
+
+        let mut subscription = make_raw("Wildwood", "TVmaze");
+        subscription.providers = vec![link("prime_video", OfferType::Subscription)];
+        let merged = merge_programs(vec![rental, subscription], &test_config());
+        assert_eq!(merged[0].providers.len(), 1);
+        assert_eq!(merged[0].providers[0].id, "prime_video");
+        assert_eq!(merged[0].providers[0].offer, OfferType::Subscription);
     }
 
     #[tokio::test]

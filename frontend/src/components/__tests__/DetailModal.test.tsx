@@ -20,8 +20,20 @@ const baseProgram: ProgramDto = {
   backdrop_url: null,
   genres: ['Sci-Fi', 'Thriller'],
   providers: [
-    { id: 'netflix', name: 'Netflix', url: 'https://netflix.com/watch/1', is_direct: true },
-    { id: 'unknown', name: 'OtherStream', url: 'https://other.com/search', is_direct: false },
+    {
+      id: 'netflix',
+      name: 'Netflix',
+      url: 'https://netflix.com/watch/1',
+      is_direct: true,
+      offer: 'subscription',
+    },
+    {
+      id: 'unknown',
+      name: 'OtherStream',
+      url: 'https://other.com/search',
+      is_direct: false,
+      offer: 'subscription',
+    },
   ],
   primary_url: 'https://netflix.com/watch/1',
   rating: 8.7,

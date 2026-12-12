@@ -11,6 +11,8 @@ interface FilterBarProps {
   providers: ProviderMeta[]
   selectedProvider: string
   onProviderChange: (v: string) => void
+  offer: string
+  onOfferChange: (v: string) => void
   mediaType: string
   onMediaTypeChange: (v: string) => void
   releaseKind: string
@@ -36,6 +38,8 @@ export function FilterBar({
   providers,
   selectedProvider,
   onProviderChange,
+  offer,
+  onOfferChange,
   mediaType,
   onMediaTypeChange,
   releaseKind,
@@ -95,6 +99,7 @@ export function FilterBar({
   const hasActiveFilters =
     q !== '' ||
     selectedProvider !== 'all' ||
+    offer !== 'all' ||
     mediaType !== 'all' ||
     releaseKind !== 'all' ||
     genres.length > 0 ||
@@ -121,6 +126,16 @@ export function FilterBar({
             <option value="all">All Releases</option>
             <option value="new_title">New Series / Movies</option>
             <option value="new_episode">New Episodes</option>
+          </Select>
+
+          <Select
+            value={offer}
+            onChange={(e) => onOfferChange(e.target.value)}
+            aria-label="Filter by offer type"
+          >
+            <option value="all">Streaming &amp; Rentals</option>
+            <option value="subscription">Subscription Only</option>
+            <option value="rent_buy">Rent / Buy Only</option>
           </Select>
 
           <Select value={mediaType} onChange={(e) => onMediaTypeChange(e.target.value)}>

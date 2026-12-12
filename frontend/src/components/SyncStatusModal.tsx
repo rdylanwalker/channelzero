@@ -74,6 +74,7 @@ export function SyncStatusModal({ open, onClose, status, onTriggerRefresh }: Syn
               const isOk = src.enabled && src.configured && src.last_status === 'ok'
               const isMissingKey = src.enabled && !src.configured
               const isError = src.enabled && src.last_status === 'error'
+              const isPartial = src.enabled && src.last_status === 'partial'
               const isDisabled = !src.enabled
 
               return (
@@ -100,6 +101,11 @@ export function SyncStatusModal({ open, onClose, status, onTriggerRefresh }: Syn
                       {isError && (
                         <Badge variant="destructive">
                           <AlertCircle className="h-3 w-3" /> Sync Error
+                        </Badge>
+                      )}
+                      {isPartial && (
+                        <Badge variant="warning">
+                          <AlertCircle className="h-3 w-3" /> Partial Sync
                         </Badge>
                       )}
                       {isDisabled && (

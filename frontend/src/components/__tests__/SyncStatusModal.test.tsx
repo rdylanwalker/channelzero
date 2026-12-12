@@ -89,6 +89,25 @@ describe('SyncStatusModal', () => {
     expect(onTriggerRefresh).toHaveBeenCalledTimes(1)
   })
 
+  it('shows a partial sync with its error', () => {
+    const tmdb = {
+      ...baseStatus.sources[0],
+      name: 'TMDB',
+      last_status: 'partial',
+      last_error: 'TMDB returned HTTP 429',
+    }
+    render(
+      <SyncStatusModal
+        open={true}
+        onClose={vi.fn()}
+        status={{ ...baseStatus, sources: [tmdb] }}
+        onTriggerRefresh={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('Partial Sync')).toBeInTheDocument()
+    expect(screen.getByText('TMDB returned HTTP 429')).toBeInTheDocument()
+  })
+
   it('shows Never when last_sync_at is null and disables button while syncing', () => {
     render(
       <SyncStatusModal

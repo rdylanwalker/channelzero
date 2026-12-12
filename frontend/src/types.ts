@@ -1,11 +1,13 @@
 export type MediaType = 'movie' | 'series'
 export type ReleaseKind = 'new_title' | 'new_episode'
+export type OfferType = 'subscription' | 'rent_buy'
 
 export interface ProviderLink {
   id: string
   name: string
   url: string
   is_direct: boolean
+  offer: OfferType
 }
 
 export interface SourceRating {

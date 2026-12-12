@@ -15,6 +15,7 @@ pub struct ProgramsQuery {
     pub profile_id: Option<String>,
     pub q: Option<String>,
     pub provider: Option<String>,
+    pub offer: Option<String>,
     pub media_type: Option<String>,
     pub release_kind: Option<String>,
     pub genre: Option<String>,
@@ -153,6 +154,16 @@ async fn filter_and_sort_programs(
             .filter(|s| !s.is_empty() && *s != "all")
         {
             if !p.providers.iter().any(|pr| pr.id == prov) {
+                return false;
+            }
+        }
+
+        if let Some(offer) = params
+            .offer
+            .as_deref()
+            .filter(|s| !s.is_empty() && *s != "all")
+        {
+            if !p.providers.iter().any(|pr| pr.offer.as_str() == offer) {
                 return false;
             }
         }

@@ -47,7 +47,15 @@ const mockPrograms: ProgramDto[] = [
     poster_url: null,
     backdrop_url: null,
     genres: ['Sci-Fi'],
-    providers: [{ id: 'netflix', name: 'Netflix', url: 'https://netflix.com/1', is_direct: true }],
+    providers: [
+      {
+        id: 'netflix',
+        name: 'Netflix',
+        url: 'https://netflix.com/1',
+        is_direct: true,
+        offer: 'subscription',
+      },
+    ],
     primary_url: 'https://netflix.com/1',
     rating: 8.7,
     ratings: [],

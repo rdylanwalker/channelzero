@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use tracing::debug;
 
 use crate::config::{provider_meta_by_id, provider_search_url, tvmaze_channel_to_slug, AppConfig};
-use crate::models::{MediaType, ProviderLink, ReleaseKind, SourceRating};
+use crate::models::{MediaType, OfferType, ProviderLink, ReleaseKind, SourceRating};
 use crate::sync::RawProgram;
 
 #[derive(Debug, Deserialize)]
@@ -300,6 +300,7 @@ fn tvmaze_show_to_raw(
             name: provider_name,
             url: watch_url,
             is_direct,
+            offer: OfferType::Subscription,
         }],
         fallback_url,
         ratings,

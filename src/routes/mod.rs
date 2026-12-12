@@ -632,6 +632,36 @@ mod tests {
             .unwrap();
         assert_eq!(default_sort.status(), StatusCode::OK);
 
+        // Offer type (rows stored without an offer count as subscription)
+        sqlx::query(
+            r#"UPDATE programs SET providers_json = '[{"id":"prime_video","name":"Amazon Video","url":"u","is_direct":false,"offer":"rent_buy"}]' WHERE id = 'p3'"#,
+        )
+        .execute(&state.db.pool)
+        .await
+        .unwrap();
+        for (offer, expected) in [
+            ("rent_buy", vec!["p3"]),
+            ("subscription", vec!["p1", "p2"]),
+            ("all", vec!["p1", "p2", "p3"]),
+        ] {
+            let res = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .uri(format!("/api/programs?include_hidden=true&offer={offer}"))
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            let bytes = axum::body::to_bytes(res.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            let found: Vec<crate::models::ProgramDto> = serde_json::from_slice(&bytes).unwrap();
+            let ids: Vec<&str> = found.iter().map(|p| p.id.as_str()).collect();
+            assert_eq!(ids, expected, "offer={offer}");
+        }
+
         // Multi-select comma-separated genres
         let multi_genre = app
             .clone()

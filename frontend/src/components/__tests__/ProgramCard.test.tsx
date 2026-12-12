@@ -20,8 +20,20 @@ const baseProgram: ProgramDto = {
   backdrop_url: null,
   genres: ['Sci-Fi'],
   providers: [
-    { id: 'netflix', name: 'Netflix', url: 'https://netflix.com/dune', is_direct: true },
-    { id: 'max', name: 'Max', url: 'https://max.com/search?q=dune', is_direct: false },
+    {
+      id: 'netflix',
+      name: 'Netflix',
+      url: 'https://netflix.com/dune',
+      is_direct: true,
+      offer: 'subscription',
+    },
+    {
+      id: 'max',
+      name: 'Max',
+      url: 'https://max.com/search?q=dune',
+      is_direct: false,
+      offer: 'subscription',
+    },
   ],
   primary_url: 'https://netflix.com/dune',
   rating: 8.6,
@@ -144,6 +156,39 @@ describe('ProgramCard', () => {
     expect(screen.getByText('Watched')).toBeInTheDocument()
     expect(screen.queryByText('Seen')).not.toBeInTheDocument()
     expect(screen.getByTitle('Unmark watched')).toBeInTheDocument()
+  })
+
+  it('marks titles that are only available to rent or buy', () => {
+    const renderCard = (program: ProgramDto) => (
+      <ProgramCard
+        program={program}
+        providerMetaMap={providerMetaMap}
+        onLaunch={vi.fn()}
+        onOpenDetail={vi.fn()}
+        onToggleWatched={vi.fn()}
+        onToggleWatchlist={vi.fn()}
+        onNotInterested={vi.fn()}
+      />
+    )
+    const { rerender } = render(renderCard(baseProgram))
+    expect(screen.queryByText('Rent / Buy')).not.toBeInTheDocument()
+
+    rerender(
+      renderCard({
+        ...baseProgram,
+        providers: [
+          {
+            id: 'prime_video',
+            name: 'Amazon Video',
+            url: 'https://amazon.com/s?k=dune',
+            is_direct: false,
+            offer: 'rent_buy',
+          },
+        ],
+      }),
+    )
+    expect(screen.getByText('Rent / Buy')).toBeInTheDocument()
+    expect(screen.getByTitle('Rent or buy Dune: Part Two on Amazon Video')).toBeInTheDocument()
   })
 
   it('renders Older than window badge when outside_window is true', () => {
