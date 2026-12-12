@@ -174,7 +174,7 @@ ChannelZero is packaged as a single multi-stage OCI image containing:
 
 ### Containerized Development (`just` + Docker)
 
-To run all Rust, Node 24, Prettier, and Playwright checks inside containers without installing local toolchains:
+To run all Rust, Node, Prettier, and Playwright checks inside containers without installing local toolchains:
 
 ```bash
 # Build the cached Rust dev image (rustfmt, clippy, cargo-llvm-cov) once
