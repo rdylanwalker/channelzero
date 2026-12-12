@@ -139,7 +139,10 @@ pub async fn search_catalog_and_persist(
         return Ok(0);
     }
 
-    let merged = merge_programs(all_raw, config);
+    let mut merged = merge_programs(all_raw, config);
+    if config.sources.omdb.enabled {
+        omdb::apply_saved_ratings(db, &mut merged).await?;
+    }
     let count = merged.len();
     let now_str = crate::time::now_rfc3339();
     let mut tx = db.pool.begin().await?;
@@ -284,48 +287,26 @@ async fn run_sync_inner(db: &Database, config: &AppConfig) -> anyhow::Result<()>
     // 3. Free-Tier Enrichment: OMDb
     let omdb_key = config.sources.omdb.api_key.as_deref().unwrap_or("");
     if config.sources.omdb.enabled && !omdb_key.is_empty() {
-        let mut enriched_count = 0i64;
-        let sem = Arc::new(Semaphore::new(8));
-        let mut set = JoinSet::new();
-        for (idx, prog) in merged.iter().take(35).enumerate() {
-            if let Some(imdb_id) = prog.imdb_id.clone() {
-                let permit = sem.clone();
-                let client = client.clone();
-                let key = omdb_key.to_string();
-                set.spawn(async move {
-                    let _guard = permit.acquire().await.ok()?;
-                    let ratings = omdb::fetch_omdb_ratings(&client, &key, &imdb_id).await?;
-                    Some((idx, ratings))
-                });
-            }
-        }
-        while let Some(res) = set.join_next().await {
-            if let Ok(Some((idx, extra_ratings))) = res {
-                let prog = &mut merged[idx];
-                for r in extra_ratings {
-                    if !prog
-                        .ratings
-                        .iter()
-                        .any(|existing| existing.source == r.source)
-                    {
-                        prog.ratings.push(r);
-                    }
-                }
-                if !prog.sources.iter().any(|s| s == "OMDb") {
-                    prog.sources.push("OMDb".into());
-                }
-                enriched_count += 1;
-            }
-        }
+        let problem = omdb::refresh_ratings(db, &client, omdb_key, &merged, today).await?;
+        let scored = omdb::apply_saved_ratings(db, &mut merged).await?;
+        let last_status = match (&problem, scored) {
+            (None, _) => "ok",
+            (Some(_), 0) => "error",
+            (Some(_), _) => "partial",
+        };
+        info!(
+            "OMDb scores applied to {scored} of {} programs",
+            merged.len()
+        );
         db.upsert_source_status(&SourceStatus {
             name: "OMDb".into(),
             tier: "Free API Key".into(),
             enabled: true,
             configured: true,
             last_sync_at: Some(now_str.clone()),
-            last_status: "ok".into(),
-            last_error: None,
-            items_fetched: enriched_count,
+            last_status: last_status.into(),
+            last_error: problem,
+            items_fetched: scored as i64,
         })
         .await?;
     } else {
@@ -551,6 +532,20 @@ fn merge_programs(raw_items: Vec<RawProgram>, config: &AppConfig) -> Vec<MergedP
     list
 }
 
+/// The score shown on cards and used for sorting: IMDb's if known, because it has by far
+/// the most votes, otherwise the average of the other sources.
+fn headline_rating(ratings: &[SourceRating]) -> Option<f64> {
+    let imdb = ratings
+        .iter()
+        .find(|r| r.source == "IMDb")
+        .and_then(|r| r.normalized_10);
+    if imdb.is_some() {
+        return imdb;
+    }
+    let scores: Vec<f64> = ratings.iter().filter_map(|r| r.normalized_10).collect();
+    (!scores.is_empty()).then(|| scores.iter().sum::<f64>() / scores.len() as f64)
+}
+
 #[cfg(test)]
 async fn upsert_merged_program(
     db: &Database,
@@ -575,18 +570,7 @@ where
         .map(|p| p.url.clone())
         .unwrap_or_else(|| prog.fallback_url.clone());
 
-    let avg_rating = {
-        let vals: Vec<f64> = prog
-            .ratings
-            .iter()
-            .filter_map(|r| r.normalized_10)
-            .collect();
-        if vals.is_empty() {
-            None
-        } else {
-            Some(vals.iter().sum::<f64>() / vals.len() as f64)
-        }
-    };
+    let rating = headline_rating(&prog.ratings);
 
     let id = uuid::Uuid::new_v4().to_string();
     let genres_json = serde_json::to_string(&prog.genres)?;
@@ -635,7 +619,7 @@ where
     .bind(genres_json)
     .bind(providers_json)
     .bind(primary_url)
-    .bind(avg_rating)
+    .bind(rating)
     .bind(ratings_json)
     .bind(sources_json)
     .bind(prog.imdb_id)
@@ -789,6 +773,21 @@ mod tests {
         // Direct URL from p2 overwrote non-direct URL from p1
         assert!(merged[0].providers[1].is_direct);
         assert_eq!(merged[0].providers[1].url, "https://hulu.com/watch/1");
+    }
+
+    #[test]
+    fn headline_rating_prefers_imdb_then_averages() {
+        let rating = |source: &str, score| SourceRating {
+            source: source.into(),
+            score: String::new(),
+            normalized_10: Some(score),
+        };
+        let others = vec![rating("TMDB", 8.0), rating("Rotten Tomatoes", 9.0)];
+        assert_eq!(headline_rating(&others), Some(8.5));
+        let mut with_imdb = others;
+        with_imdb.push(rating("IMDb", 6.1));
+        assert_eq!(headline_rating(&with_imdb), Some(6.1));
+        assert_eq!(headline_rating(&[]), None);
     }
 
     #[test]

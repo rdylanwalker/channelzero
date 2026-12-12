@@ -1,5 +1,6 @@
 use anyhow::Result;
 use sqlx::{sqlite::SqliteConnectOptions, sqlite::SqlitePoolOptions, Row, SqlitePool};
+use std::collections::HashMap;
 use std::path::Path;
 use std::str::FromStr;
 
@@ -7,6 +8,14 @@ use crate::models::{
     HiddenItem, MediaType, Profile, ProfileHiddenState, ProgramDto, ProviderLink, ReleaseKind,
     SourceRating, SourceStatus,
 };
+
+/// OMDb scores saved from an earlier lookup. `ratings` is empty if OMDb had none.
+#[derive(Debug, Clone)]
+pub struct CachedRatings {
+    pub ratings: Vec<SourceRating>,
+    /// Unix seconds of the last lookup.
+    pub fetched_at: i64,
+}
 
 #[derive(Clone)]
 pub struct Database {
@@ -105,6 +114,12 @@ impl Database {
                 last_status TEXT NOT NULL,
                 last_error TEXT,
                 items_fetched INTEGER NOT NULL DEFAULT 0
+            );
+
+            CREATE TABLE IF NOT EXISTS omdb_ratings (
+                imdb_id TEXT PRIMARY KEY,
+                ratings_json TEXT NOT NULL,
+                fetched_at INTEGER NOT NULL
             );
             "#,
         )
@@ -413,6 +428,47 @@ impl Database {
                 items_fetched: r.get("items_fetched"),
             })
             .collect())
+    }
+
+    pub async fn get_omdb_ratings(&self) -> Result<HashMap<String, CachedRatings>> {
+        let rows = sqlx::query("SELECT imdb_id, ratings_json, fetched_at FROM omdb_ratings")
+            .fetch_all(&self.pool)
+            .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| {
+                let cached = CachedRatings {
+                    ratings: serde_json::from_str(r.get::<&str, _>("ratings_json"))
+                        .unwrap_or_default(),
+                    fetched_at: r.get("fetched_at"),
+                };
+                (r.get("imdb_id"), cached)
+            })
+            .collect())
+    }
+
+    /// Record a lookup. An empty result never replaces scores that were found before.
+    pub async fn save_omdb_ratings(
+        &self,
+        imdb_id: &str,
+        ratings: &[SourceRating],
+        fetched_at: i64,
+    ) -> Result<()> {
+        sqlx::query(
+            r#"
+            INSERT INTO omdb_ratings (imdb_id, ratings_json, fetched_at) VALUES (?, ?, ?)
+            ON CONFLICT(imdb_id) DO UPDATE SET
+                ratings_json = CASE WHEN excluded.ratings_json = '[]'
+                    THEN omdb_ratings.ratings_json ELSE excluded.ratings_json END,
+                fetched_at = excluded.fetched_at
+            "#,
+        )
+        .bind(imdb_id)
+        .bind(serde_json::to_string(ratings)?)
+        .bind(fetched_at)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
     }
 
     pub async fn count_programs(&self) -> Result<i64> {
@@ -766,6 +822,24 @@ mod tests {
         assert_eq!(hidden.hidden_titles.len(), 1);
         assert_eq!(hidden.hidden_titles[0].program_id, "p1");
         assert_eq!(hidden.hidden_genres, vec!["Action"]);
+    }
+
+    #[tokio::test]
+    async fn omdb_ratings_survive_an_empty_refresh() {
+        let db = test_db().await;
+        let imdb = SourceRating {
+            source: "IMDb".into(),
+            score: "8.1/10".into(),
+            normalized_10: Some(8.1),
+        };
+        db.save_omdb_ratings("tt1", &[imdb], 100).await.unwrap();
+        db.save_omdb_ratings("tt1", &[], 200).await.unwrap();
+        db.save_omdb_ratings("tt2", &[], 200).await.unwrap();
+
+        let cached = db.get_omdb_ratings().await.unwrap();
+        assert_eq!(cached["tt1"].ratings[0].score, "8.1/10");
+        assert_eq!(cached["tt1"].fetched_at, 200);
+        assert!(cached["tt2"].ratings.is_empty());
     }
 
     #[tokio::test]
