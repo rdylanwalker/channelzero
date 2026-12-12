@@ -33,6 +33,7 @@ import type {
 interface PersistedFilters {
   q: string
   selectedProvider: string
+  offer: string
   mediaType: string
   releaseKind: string
   genres: string[]
@@ -45,6 +46,7 @@ interface PersistedFilters {
 const DEFAULT_FILTERS: PersistedFilters = {
   q: '',
   selectedProvider: 'all',
+  offer: 'all',
   mediaType: 'all',
   releaseKind: 'all',
   genres: [],
@@ -65,6 +67,7 @@ function loadFiltersForProfile(profileId: string): PersistedFilters {
         typeof parsed.selectedProvider === 'string'
           ? parsed.selectedProvider
           : DEFAULT_FILTERS.selectedProvider,
+      offer: typeof parsed.offer === 'string' ? parsed.offer : DEFAULT_FILTERS.offer,
       mediaType:
         typeof parsed.mediaType === 'string' ? parsed.mediaType : DEFAULT_FILTERS.mediaType,
       releaseKind:
@@ -105,6 +108,7 @@ export function App() {
   // Filters state (persisted per profile in localStorage)
   const [q, setQ] = useState(initialFilters.q)
   const [selectedProvider, setSelectedProvider] = useState(initialFilters.selectedProvider)
+  const [offer, setOffer] = useState(initialFilters.offer)
   const [mediaType, setMediaType] = useState(initialFilters.mediaType)
   const [releaseKind, setReleaseKind] = useState(initialFilters.releaseKind)
   const [genres, setGenres] = useState<string[]>(initialFilters.genres)
@@ -132,6 +136,7 @@ export function App() {
   const applyFilters = useCallback((f: PersistedFilters) => {
     setQ(f.q)
     setSelectedProvider(f.selectedProvider)
+    setOffer(f.offer)
     setMediaType(f.mediaType)
     setReleaseKind(f.releaseKind)
     setGenres(f.genres)
@@ -182,6 +187,7 @@ export function App() {
           profileId: activeProfileId,
           q,
           provider: selectedProvider,
+          offer,
           mediaType,
           releaseKind,
           genre: genres,
@@ -206,6 +212,7 @@ export function App() {
     activeProfileId,
     q,
     selectedProvider,
+    offer,
     mediaType,
     releaseKind,
     genres,
@@ -253,6 +260,7 @@ export function App() {
           profileId: activeProfileId,
           q: trimmed,
           provider: selectedProvider,
+          offer,
           mediaType,
           releaseKind,
           genre: genres,
@@ -285,6 +293,7 @@ export function App() {
     activeProfileId,
     q,
     selectedProvider,
+    offer,
     mediaType,
     releaseKind,
     genres,
@@ -301,6 +310,7 @@ export function App() {
       const payload: PersistedFilters = {
         q,
         selectedProvider,
+        offer,
         mediaType,
         releaseKind,
         genres,
@@ -317,6 +327,7 @@ export function App() {
     activeProfileId,
     q,
     selectedProvider,
+    offer,
     mediaType,
     releaseKind,
     genres,
@@ -340,6 +351,7 @@ export function App() {
     activeProfileId,
     q,
     selectedProvider,
+    offer,
     mediaType,
     releaseKind,
     genres,
@@ -488,6 +500,8 @@ export function App() {
             providers={config?.providers ?? []}
             selectedProvider={selectedProvider}
             onProviderChange={setSelectedProvider}
+            offer={offer}
+            onOfferChange={setOffer}
             mediaType={mediaType}
             onMediaTypeChange={setMediaType}
             releaseKind={releaseKind}

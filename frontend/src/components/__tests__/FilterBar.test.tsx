@@ -17,6 +17,8 @@ describe('FilterBar', () => {
         providers={[]}
         selectedProvider="all"
         onProviderChange={vi.fn()}
+        offer="all"
+        onOfferChange={vi.fn()}
         mediaType="all"
         onMediaTypeChange={vi.fn()}
         releaseKind="all"
@@ -50,6 +52,7 @@ describe('FilterBar', () => {
   it('invokes callbacks for search, selects, sort order, and provider pills', () => {
     const onQChange = vi.fn()
     const onProviderChange = vi.fn()
+    const onOfferChange = vi.fn()
     const onMediaTypeChange = vi.fn()
     const onReleaseKindChange = vi.fn()
     const onGenresChange = vi.fn()
@@ -66,6 +69,8 @@ describe('FilterBar', () => {
         providers={providers}
         selectedProvider="netflix"
         onProviderChange={onProviderChange}
+        offer="all"
+        onOfferChange={onOfferChange}
         mediaType="all"
         onMediaTypeChange={onMediaTypeChange}
         releaseKind="all"
@@ -87,6 +92,11 @@ describe('FilterBar', () => {
     )
 
     expect(screen.getByText('2 programs')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Filter by offer type'), {
+      target: { value: 'subscription' },
+    })
+    expect(onOfferChange).toHaveBeenCalledWith('subscription')
 
     fireEvent.change(screen.getByPlaceholderText('Search titles or synopses...'), {
       target: { value: 'dune' },
@@ -140,6 +150,8 @@ describe('FilterBar', () => {
         providers={providers}
         selectedProvider="all"
         onProviderChange={vi.fn()}
+        offer="all"
+        onOfferChange={vi.fn()}
         mediaType="all"
         onMediaTypeChange={vi.fn()}
         releaseKind="all"

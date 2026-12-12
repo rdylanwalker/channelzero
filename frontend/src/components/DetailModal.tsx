@@ -177,6 +177,7 @@ export function DetailModal({
                     <div>
                       <div className="font-medium text-foreground">{prov.name}</div>
                       <div className="text-[11px] text-muted-foreground">
+                        {prov.offer === 'rent_buy' && 'Rent or buy · '}
                         {prov.is_direct ? 'Direct link' : 'Provider search'}
                       </div>
                     </div>

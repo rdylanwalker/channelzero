@@ -29,6 +29,7 @@ export interface ProgramFilters {
   profileId: string
   q?: string
   provider?: string
+  offer?: string
   mediaType?: string
   releaseKind?: string
   genre?: string | string[]
@@ -43,6 +44,7 @@ function buildProgramQuery(filters: ProgramFilters): URLSearchParams {
   params.set('profile_id', filters.profileId)
   if (filters.q) params.set('q', filters.q)
   if (filters.provider && filters.provider !== 'all') params.set('provider', filters.provider)
+  if (filters.offer && filters.offer !== 'all') params.set('offer', filters.offer)
   if (filters.mediaType && filters.mediaType !== 'all') params.set('media_type', filters.mediaType)
   if (filters.releaseKind && filters.releaseKind !== 'all')
     params.set('release_kind', filters.releaseKind)

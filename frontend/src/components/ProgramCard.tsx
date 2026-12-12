@@ -1,4 +1,15 @@
-import { Bookmark, Check, Clock, Eye, EyeOff, Film, Play, Star, Tv } from 'lucide-react'
+import {
+  Bookmark,
+  Check,
+  Clock,
+  Eye,
+  EyeOff,
+  Film,
+  Play,
+  ShoppingCart,
+  Star,
+  Tv,
+} from 'lucide-react'
 import type { ProgramDto, ProviderMeta } from '../types'
 import { Badge } from './ui/Badge'
 
@@ -21,6 +32,8 @@ export function ProgramCard({
   onToggleWatchlist,
   onNotInterested,
 }: ProgramCardProps) {
+  const isRental = program.providers[0]?.offer === 'rent_buy'
+
   return (
     <article
       className={`group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition hover:border-accent/60 hover:shadow-lg ${
@@ -34,7 +47,7 @@ export function ProgramCard({
         rel="noopener noreferrer"
         onClick={() => onLaunch(program)}
         className="relative block aspect-[2/3] w-full overflow-hidden bg-muted"
-        title={`Watch ${program.title} on ${program.providers[0]?.name ?? 'streaming service'}`}
+        title={`${isRental ? 'Rent or buy' : 'Watch'} ${program.title} on ${program.providers[0]?.name ?? 'streaming service'}`}
       >
         {program.poster_url ? (
           <img
@@ -68,6 +81,14 @@ export function ProgramCard({
               className="border-amber-400/50 bg-black/75 text-amber-200 backdrop-blur-md"
             >
               <Clock className="h-3 w-3" /> Older than window
+            </Badge>
+          )}
+          {isRental && (
+            <Badge
+              variant="outline"
+              className="border-white/30 bg-black/75 text-white backdrop-blur-md"
+            >
+              <ShoppingCart className="h-3 w-3" /> Rent / Buy
             </Badge>
           )}
           {program.watched && (

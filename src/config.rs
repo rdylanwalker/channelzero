@@ -174,7 +174,7 @@ pub fn tmdb_provider_id_to_slug(tmdb_id: i64) -> Option<&'static str> {
         15 => Some("hulu"),
         350 | 2 => Some("apple_tv_plus"),
         386 | 387 => Some("peacock"),
-        531 | 1853 | 582 => Some("paramount_plus"),
+        2303 | 2616 | 531 | 1853 | 582 | 633 => Some("paramount_plus"),
         _ => None,
     }
 }
@@ -189,8 +189,18 @@ pub fn slug_to_tmdb_provider_ids(slug: &str) -> &'static [i64] {
         "hulu" => &[15],
         "apple_tv_plus" => &[350],
         "peacock" => &[386, 387],
-        "paramount_plus" => &[531, 1853],
+        // 2303/2616 are the current US tiers; 531/1853 still apply elsewhere.
+        "paramount_plus" => &[2303, 2616, 531, 1853],
         _ => &[],
+    }
+}
+
+/// The rent/buy storefront belonging to a provider, as (TMDB provider ID, display name).
+pub fn slug_to_tmdb_store(slug: &str) -> Option<(i64, &'static str)> {
+    match slug {
+        "prime_video" => Some((10, "Amazon Video")),
+        "apple_tv_plus" => Some((2, "Apple TV Store")),
+        _ => None,
     }
 }
 
@@ -604,7 +614,17 @@ mod tests {
         assert_eq!(slug_to_tmdb_provider_ids("hulu"), &[15]);
         assert_eq!(slug_to_tmdb_provider_ids("apple_tv_plus"), &[350]);
         assert_eq!(slug_to_tmdb_provider_ids("peacock"), &[386, 387]);
-        assert_eq!(slug_to_tmdb_provider_ids("paramount_plus"), &[531, 1853]);
+        assert_eq!(
+            slug_to_tmdb_provider_ids("paramount_plus"),
+            &[2303, 2616, 531, 1853]
+        );
+        assert_eq!(tmdb_provider_id_to_slug(2303), Some("paramount_plus"));
+        assert_eq!(tmdb_provider_id_to_slug(2616), Some("paramount_plus"));
+        assert_eq!(
+            slug_to_tmdb_store("prime_video"),
+            Some((10, "Amazon Video"))
+        );
+        assert_eq!(slug_to_tmdb_store("netflix"), None);
         assert!(slug_to_tmdb_provider_ids("unknown").is_empty());
 
         assert_eq!(tvmaze_channel_to_slug("Netflix"), Some("netflix"));
