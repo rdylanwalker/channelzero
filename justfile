@@ -2,7 +2,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 
 rust_image := "channelzero-rust-dev"
 node_image := "node:26-slim"
-playwright_image := "mcr.microsoft.com/playwright:v1.66.0-noble"
+playwright_image := "mcr.microsoft.com/playwright:v1.66.1-noble"
 cargo_cache := "channelzero-cargo-cache"
 
 # Build the cached Rust dev container (rustfmt, clippy, cargo-llvm-cov)
